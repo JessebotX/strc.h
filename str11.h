@@ -68,6 +68,16 @@ typedef struct {
 STR11_DEF STR11_SZ_T str11_bytes_len(const STR11_CHAR_T* s);
 STR11_DEF STR11_CHAR_T* str11_bytes_copy(STR11_CHAR_T* destination, const STR11_CHAR_T* source, STR11_SZ_T n);
 
+#if __STDC_VERSION__ >= 201112L
+   #ifndef string_new
+      #define string_new(s) _Generic((s), \
+         STR11_CHAR_T*: string_from_bytes, \
+         const STR11_CHAR_T*: string_from_bytes, \
+         StringBuffer*: string_from_stringbuffer, \
+         const StringBuffer*: string_from_stringbuffer)(s)
+   #endif
+#endif
+
 STR11_DEF String string_from_bytes(const STR11_CHAR_T* s);
 STR11_DEF String string_from_bytes_with_len(const STR11_CHAR_T* s, STR11_SZ_T len);
 STR11_DEF String string_from_stringbuffer(const StringBuffer* s);
@@ -77,6 +87,32 @@ STR11_DEF STR11_BOOL_T string_equal(String a, String b);
 
 STR11_DEF String string_substring(String s, STR11_SZ_T begin, STR11_SZ_T end);
 STR11_DEF String string_substring_by_len(String s, STR11_SZ_T begin, STR11_SZ_T len);
+
+#if __STDC_VERSION__ >= 201112L
+   #ifndef string_find_left
+      #define string_find_left(s, a) _Generic((s, a), \
+         STR11_CHAR_T: string_find_char_left(s, a), \
+         STR11_CHAR_T*: string_find_string_left(s, string_from_bytes(a)), \
+         const STR11_CHAR_T*: string_find_string_left(s, string_from_bytes(a)), \
+         StringBuffer*: string_find_string_left(s, string_from_stringbuffer(a)), \
+         const StringBuffer*: string_find_string_left(s, string_from_stringbuffer(a)), \
+         String: string_find_string_left(s, a))
+   #endif
+
+   #ifndef string_find
+      #define string_find(s, a) string_find_left(s, a)
+   #endif
+
+   #ifndef string_find_right
+      #define string_find_right(s, a) _Generic((s, a), \
+         STR11_CHAR_T: string_find_char_right(s, a), \
+         STR11_CHAR_T*: string_find_string_right(s, string_from_bytes(a)), \
+         const STR11_CHAR_T*: string_find_string_right(s, string_from_bytes(a)), \
+         StringBuffer*: string_find_string_right(s, string_from_stringbuffer(a)), \
+         const StringBuffer*: string_find_string_right(s, string_from_stringbuffer(a)), \
+         String: string_find_string_right(s, a))
+   #endif
+#endif
 
 STR11_DEF STR11_SZ_T string_find_char_left(String s, STR11_CHAR_T c);
 STR11_DEF STR11_SZ_T string_find_char_right(String s, STR11_CHAR_T c);

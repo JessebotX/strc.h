@@ -68,6 +68,13 @@ typedef struct {
 STR11_DEF STR11_SZ_T str11_bytes_len(const STR11_CHAR_T* s);
 STR11_DEF STR11_CHAR_T* str11_bytes_copy(STR11_CHAR_T* destination, const STR11_CHAR_T* source, STR11_SZ_T n);
 
+STR11_DEF String string_from_bytes(const STR11_CHAR_T* s);
+STR11_DEF String string_from_bytes_with_len(const STR11_CHAR_T* s, STR11_SZ_T len);
+STR11_DEF String string_from_stringbuffer(const StringBuffer* s);
+
+STR11_DEF STR11_CHAR_T* string_bytes(String s, void* mem_alloc(STR11_SZ_T n_bytes));
+STR11_DEF STR11_CHAR_T* stringbuffer_bytes(const StringBuffer* s);
+
 #endif // STR11_H
 
 #if defined(STR11_IMPL)
@@ -89,6 +96,44 @@ STR11_DEF STR11_CHAR_T* str11_bytes_copy(STR11_CHAR_T* destination, const STR11_
    }
    destination[n] = '\0';
    return destination;
+}
+
+
+STR11_DEF String string_from_bytes(const STR11_CHAR_T* s)
+{
+   return (String){ .data = s, .len = str11_bytes_len(s) };
+}
+
+STR11_DEF String string_from_bytes_with_len(const STR11_CHAR_T* s, STR11_SZ_T len)
+{
+   STR11_ASSERT(len >= 0);
+   return (String){ .data = s, .len = len };
+}
+
+STR11_DEF String string_from_stringbuffer(const StringBuffer* s)
+{
+   if (!s) {
+      return (String)STR11_EMPTY;
+   }
+   return (String){ .data = stringbuffer_bytes(s), .len = s->len };
+}
+
+STR11_DEF STR11_CHAR_T* string_bytes(String s, void* mem_alloc(STR11_SZ_T n_bytes))
+{
+   STR11_CHAR_T* result = (STR11_CHAR_T*)mem_alloc((STR11_SZ_T)sizeof(*s.data) * (s.len + 1));
+   if (!result) {
+      return STR11_NULL;
+   }
+   str11_bytes_copy(result, s.data, s.len);
+   return result;
+}
+
+STR11_DEF STR11_CHAR_T* stringbuffer_bytes(const StringBuffer* s)
+{
+   if (!s) {
+      return STR11_NULL;
+   }
+   return (char*)s + (STR11_SZ_T)sizeof(STR11_CHAR_T) * s->cap;
 }
 
 #endif // STR11_IMPL

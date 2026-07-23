@@ -72,6 +72,12 @@ STR11_DEF String string_from_bytes(const STR11_CHAR_T* s);
 STR11_DEF String string_from_bytes_with_len(const STR11_CHAR_T* s, STR11_SZ_T len);
 STR11_DEF String string_from_stringbuffer(const StringBuffer* s);
 
+STR11_DEF STR11_SZ_T string_compare(String a, String b);
+STR11_DEF STR11_BOOL_T string_equal(String a, String b);
+
+STR11_DEF String string_substring(String s, STR11_SZ_T begin, STR11_SZ_T end);
+STR11_DEF String string_substring_by_len(String s, STR11_SZ_T begin, STR11_SZ_T len);
+
 STR11_DEF STR11_CHAR_T* string_bytes(String s, void* mem_alloc(STR11_SZ_T n_bytes));
 STR11_DEF STR11_CHAR_T* stringbuffer_bytes(const StringBuffer* s);
 
@@ -116,6 +122,48 @@ STR11_DEF String string_from_stringbuffer(const StringBuffer* s)
       return (String)STR11_EMPTY;
    }
    return (String){ .data = stringbuffer_bytes(s), .len = s->len };
+}
+
+
+STR11_DEF STR11_COMPARE_T string_compare(String a, String b)
+{
+   STR11_SZ_T min_len = a.len < b.len ? a.len : b.len;
+   for (STR11_SZ_T i = 0; i < min_len; i++) {
+      if (a.data[i] < b.data[i]) {
+         return -1;
+      } else if (a.data[i] > b.data[i]) {
+         return 1;
+      } else {
+         continue;
+      }
+   }
+
+   if (a.len < b.len) {
+      return -1;
+   } else if (a.len > b.len) {
+      return 1;
+   } else {
+      return 0;
+   }
+}
+
+STR11_DEF STR11_BOOL_T string_equal(String a, String b)
+{
+   return string_compare(a, b) == 0;
+}
+
+STR11_DEF String string_substring(String s, STR11_SZ_T begin, STR11_SZ_T end)
+{
+   STR11_ASSERT(begin >= 0 && begin < end && end <= s.len);
+   return string_from_bytes_with_len(s.data + begin, end - begin);
+}
+
+STR11_DEF String string_substring_by_len(String s, STR11_SZ_T begin, STR11_SZ_T len)
+{
+   STR11_ASSERT(begin >= 0 && begin <= s.len);
+   STR11_ASSERT(len >= 0 && len <= s.len);
+   STR11_ASSERT(begin + len <= s.len);
+   return string_from_bytes_with_len(s.data + begin, len);
 }
 
 STR11_DEF STR11_CHAR_T* string_bytes(String s, void* mem_alloc(STR11_SZ_T n_bytes))

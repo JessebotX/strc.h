@@ -65,6 +65,7 @@ typedef struct {
    #define STR11_BUFFER_LITERAL(s) (STR11_T){ .data = (s), .len = sizeof((s)) - 1 }
 #endif
 
+STR11_DEF int str11_char_is_space(int c);
 STR11_DEF STR11_SZ_T str11_bytes_len(const STR11_CHAR_T* s);
 STR11_DEF STR11_CHAR_T* str11_bytes_copy(STR11_CHAR_T* destination, const STR11_CHAR_T* source, STR11_SZ_T n);
 
@@ -121,6 +122,15 @@ STR11_DEF STR11_SZ_T string_find_string_right(String s, String a);
 STR11_DEF STR11_BOOL_T string_has_prefix(String s, String prefix);
 STR11_DEF STR11_BOOL_T string_has_suffix(String s, String suffix);
 
+STR11_DEF String string_trim_prefix(String s, String prefix);
+STR11_DEF String string_trim_suffix(String s, String suffix);
+STR11_DEF String string_trim_fn(String s, int trim_fn(int c));
+STR11_DEF String string_trim_fn_left(String s, int trim_fn(int c));
+STR11_DEF String string_trim_fn_right(String s, int trim_fn(int c));
+STR11_DEF String string_trim_space(String s);
+STR11_DEF String string_trim_space_left(String s);
+STR11_DEF String string_trim_space_right(String s);
+
 STR11_DEF STR11_CHAR_T* string_bytes(String s, void* mem_alloc(STR11_SZ_T n_bytes));
 STR11_DEF STR11_CHAR_T* stringbuffer_bytes(const StringBuffer* s);
 
@@ -128,6 +138,11 @@ STR11_DEF STR11_CHAR_T* stringbuffer_bytes(const StringBuffer* s);
 
 #if defined(STR11_IMPL)
 #undef STR11_IMPL
+
+STR11_DEF int str11_char_is_space(int c)
+{
+   return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\f' || c == '\v';
+}
 
 STR11_DEF STR11_SZ_T str11_bytes_len(const STR11_CHAR_T* s)
 {
@@ -267,6 +282,62 @@ STR11_DEF STR11_BOOL_T string_has_suffix(String s, String suffix)
    }
    String current = string_substring(s, s.len - suffix.len, s.len);
    return string_equal(current, suffix);
+}
+
+STR11_DEF String string_trim_prefix(String s, String prefix)
+{
+   if (!string_has_prefix(s, prefix)) {
+      return s;
+   }
+   return string_substring(s, prefix.len, s.len);
+}
+
+STR11_DEF String string_trim_suffix(String s, String suffix)
+{
+   if (!string_has_suffix(s, suffix)) {
+      return s;
+   }
+   return string_substring(s, 0, s.len - suffix.len);
+}
+
+STR11_DEF String string_trim_fn(String s, int trim_fn(int c))
+{
+   return string_trim_fn_left(string_trim_fn_right(s, trim_fn), trim_fn);
+}
+
+STR11_DEF String string_trim_fn_left(String s, int trim_fn(int c))
+{
+   for (STR11_SZ_T i = 0; i < s.len; i++) {
+      if (!trim_fn(s.data[i])) {
+         return string_substring(s, i, s.len);
+      }
+   }
+   return (String)STR11_EMPTY;
+}
+
+STR11_DEF String string_trim_fn_right(String s, int trim_fn(int c))
+{
+   for (STR11_SZ_T i = s.len; i-- > 0;) {
+      if (!trim_fn(s.data[i])) {
+         return string_substring(s, 0, i + 1);
+      }
+   }
+   return (String)STR11_EMPTY;
+}
+
+STR11_DEF String string_trim_space(String s)
+{
+   return string_trim_fn(s, str11_char_is_space);
+}
+
+STR11_DEF String string_trim_space_left(String s)
+{
+   return string_trim_fn_left(s, str11_char_is_space);
+}
+
+STR11_DEF String string_trim_space_right(String s)
+{
+   return string_trim_fn_right(s, str11_char_is_space);
 }
 
 STR11_DEF STR11_CHAR_T* string_bytes(String s, void* mem_alloc(STR11_SZ_T n_bytes))

@@ -78,6 +78,13 @@ STR11_DEF STR11_BOOL_T string_equal(String a, String b);
 STR11_DEF String string_substring(String s, STR11_SZ_T begin, STR11_SZ_T end);
 STR11_DEF String string_substring_by_len(String s, STR11_SZ_T begin, STR11_SZ_T len);
 
+STR11_DEF STR11_SZ_T string_find_char_left(String s, STR11_CHAR_T c);
+STR11_DEF STR11_SZ_T string_find_char_right(String s, STR11_CHAR_T c);
+STR11_DEF STR11_SZ_T string_find_string_left(String s, String a);
+STR11_DEF STR11_SZ_T string_find_string_right(String s, String a);
+STR11_DEF STR11_BOOL_T string_has_prefix(String s, String prefix);
+STR11_DEF STR11_BOOL_T string_has_suffix(String s, String suffix);
+
 STR11_DEF STR11_CHAR_T* string_bytes(String s, void* mem_alloc(STR11_SZ_T n_bytes));
 STR11_DEF STR11_CHAR_T* stringbuffer_bytes(const StringBuffer* s);
 
@@ -164,6 +171,66 @@ STR11_DEF String string_substring_by_len(String s, STR11_SZ_T begin, STR11_SZ_T 
    STR11_ASSERT(len >= 0 && len <= s.len);
    STR11_ASSERT(begin + len <= s.len);
    return string_from_bytes_with_len(s.data + begin, len);
+}
+
+STR11_DEF STR11_SZ_T string_find_char_left(String s, STR11_CHAR_T c)
+{
+   for (STR11_SZ_T i = 0; i < s.len; i++) {
+      if (s.data[i] == c) {
+         return i;
+      }
+   }
+   return s.len;
+}
+
+STR11_DEF STR11_SZ_T string_find_char_right(String s, STR11_CHAR_T c)
+{
+   for (STR11_SZ_T i = s.len; i-- > 0;) {
+      if (s.data[i] == c) {
+         return i;
+      }
+   }
+   return s.len;
+}
+
+STR11_DEF STR11_SZ_T string_find_string_left(String s, String a)
+{
+   for (STR11_SZ_T i = 0; i < (s.len - a.len + 1); i++) {
+      String current = string_substring_by_len(s, i, a.len);
+      if (string_equal(current, a)) {
+         return i;
+      }
+   }
+   return s.len;
+}
+
+STR11_DEF STR11_SZ_T string_find_string_right(String s, String a)
+{
+   for (STR11_SZ_T i = (s.len - a.len + 1); i-- > 0;) {
+      String current = string_substring_by_len(s, i, a.len);
+      if (string_equal(current, a)) {
+         return i;
+      }
+   }
+   return s.len;
+}
+
+STR11_DEF STR11_BOOL_T string_has_prefix(String s, String prefix)
+{
+   if (s.len < prefix.len) {
+      return 0;
+   }
+   String current = string_substring(s, 0, prefix.len);
+   return string_equal(current, prefix);
+}
+
+STR11_DEF STR11_BOOL_T string_has_suffix(String s, String suffix)
+{
+   if (s.len < suffix.len) {
+      return 0;
+   }
+   String current = string_substring(s, s.len - suffix.len, s.len);
+   return string_equal(current, suffix);
 }
 
 STR11_DEF STR11_CHAR_T* string_bytes(String s, void* mem_alloc(STR11_SZ_T n_bytes))

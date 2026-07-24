@@ -35,9 +35,9 @@
 #ifndef STRC_H
 #define STRC_H
 
-#ifndef STRC_INTERNAL_DEF
-   #define STRC_INTERNAL_DEF static
-#endif
+// #ifndef STRC_INTERNAL_DEF
+//    #define STRC_INTERNAL_DEF static
+// #endif
 
 #ifndef STRC_DEF
    #define STRC_DEF
@@ -117,6 +117,18 @@ STRC_DEF String string_from_bytes(const STRC_CHAR_T* s);
 STRC_DEF String string_from_bytes_with_len(const STRC_CHAR_T* s, STRC_SZ_T len);
 STRC_DEF String string_from_stringbuffer(const StringBuffer* s);
 
+STRC_DEF StringBuffer* stringbuffer_from_bytes(const STRC_CHAR_T* s, void* mem_alloc(STRC_SZ_T n_bytes));
+STRC_DEF StringBuffer* stringbuffer_from_bytes_with_len(const STRC_CHAR_T* s, STRC_SZ_T len, void* mem_alloc(STRC_SZ_T n_bytes));
+STRC_DEF StringBuffer* stringbuffer_from_bytes_with_cap(const STRC_CHAR_T* s, STRC_SZ_T len, STRC_SZ_T cap, void* mem_alloc(STRC_SZ_T n_bytes));
+STRC_DEF StringBuffer* stringbuffer_from_string(String s, void* mem_alloc(STRC_SZ_T n_bytes));
+STRC_DEF StringBuffer* stringbuffer_clone(const StringBuffer* s, void* mem_alloc(STRC_SZ_T n_bytes));
+STRC_DEF StringBuffer* stringbuffer_resize(StringBuffer** s, STRC_SZ_T new_cap, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes));
+STRC_DEF StringBuffer* stringbuffer_shrink_to_fit(StringBuffer** s, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes));
+STRC_DEF STRC_BOOL_T stringbuffer_delete(StringBuffer* s, STRC_BOOL_T mem_free(void* ptr, STRC_SZ_T n_bytes));
+
+STRC_DEF STRC_CHAR_T* string_bytes(String s, void* mem_alloc(STRC_SZ_T n_bytes));
+STRC_DEF STRC_CHAR_T* stringbuffer_bytes(const StringBuffer* s);
+
 STRC_DEF STRC_SZ_T string_compare(String a, String b);
 STRC_DEF STRC_BOOL_T string_equal(String a, String b);
 
@@ -165,8 +177,14 @@ STRC_DEF String string_trim_space(String s);
 STRC_DEF String string_trim_space_left(String s);
 STRC_DEF String string_trim_space_right(String s);
 
-STRC_DEF STRC_CHAR_T* string_bytes(String s, void* mem_alloc(STRC_SZ_T n_bytes));
-STRC_DEF STRC_CHAR_T* stringbuffer_bytes(const StringBuffer* s);
+STRC_DEF StringBuffer* stringbuffer_append_bytes(StringBuffer** s, const STRC_CHAR_T* a, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes));
+STRC_DEF StringBuffer* stringbuffer_append_bytes_with_len(StringBuffer** s, const STRC_CHAR_T* a, STRC_SZ_T a_len, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes));
+STRC_DEF StringBuffer* stringbuffer_append_string(StringBuffer** s, String a, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes));
+STRC_DEF StringBuffer* stringbuffer_append_stringbuffer(StringBuffer** s, const StringBuffer* a, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes));
+STRC_DEF StringBuffer* stringbuffer_copy_bytes(StringBuffer** s, const STRC_CHAR_T* a, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes));
+STRC_DEF StringBuffer* stringbuffer_copy_bytes_with_len(StringBuffer** s, const STRC_CHAR_T* a, STRC_SZ_T a_len, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes));
+STRC_DEF StringBuffer* stringbuffer_copy_string(StringBuffer** s, String a, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes));
+STRC_DEF StringBuffer* stringbuffer_copy_stringbuffer(StringBuffer** s, const StringBuffer* a, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes));
 
 #endif // STRC_H
 
@@ -216,6 +234,78 @@ STRC_DEF String string_from_stringbuffer(const StringBuffer* s)
    return (String){ .data = stringbuffer_bytes(s), .len = s->len };
 }
 
+STRC_DEF StringBuffer* stringbuffer_from_bytes(const STRC_CHAR_T* s, void* mem_alloc(STRC_SZ_T n_bytes))
+{
+   return stringbuffer_from_bytes_with_len(s, strc_bytes_len(s), mem_alloc);
+}
+
+STRC_DEF StringBuffer* stringbuffer_from_bytes_with_len(const STRC_CHAR_T* s, STRC_SZ_T len, void* mem_alloc(STRC_SZ_T n_bytes))
+{
+   STRC_ASSERT(len >= 0);
+   return stringbuffer_from_bytes_with_cap(s, len, len + 1, mem_alloc);
+}
+
+STRC_DEF StringBuffer* stringbuffer_from_bytes_with_cap(const STRC_CHAR_T* s, STRC_SZ_T len, STRC_SZ_T cap, void* mem_alloc(STRC_SZ_T n_bytes))
+{
+   STRC_ASSERT(len >= 0 && len < cap);
+   StringBuffer* result = (StringBuffer*)mem_alloc((STRC_SZ_T)sizeof(*result) + (STRC_SZ_T)sizeof(STRC_CHAR_T) * cap);
+   if (!result) {
+      return STRC_NULL;
+   }
+   *result = (StringBuffer){ .len = len, .cap = cap };
+   strc_bytes_copy(stringbuffer_bytes(result), s, len);
+   return result;
+}
+
+STRC_DEF StringBuffer* stringbuffer_from_string(String s, void* mem_alloc(STRC_SZ_T n_bytes))
+{
+   return stringbuffer_from_bytes_with_len(s.data, s.len, mem_alloc);
+}
+
+STRC_DEF StringBuffer* stringbuffer_clone(const StringBuffer* s, void* mem_alloc(STRC_SZ_T n_bytes))
+{
+   if (!s) {
+      return stringbuffer_from_bytes("", mem_alloc);
+   }
+   return stringbuffer_from_bytes_with_cap(stringbuffer_bytes(s), s->len, s->cap, mem_alloc);
+}
+
+STRC_DEF StringBuffer* stringbuffer_resize(StringBuffer** s, STRC_SZ_T new_cap, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes))
+{
+   if (!s || !(*s)) {
+      return STRC_NULL;
+   }
+
+   if (new_cap <= (*s)->len) {
+      return STRC_NULL;
+   }
+
+   STRC_SZ_T old_size = (STRC_SZ_T)sizeof(**s) + (STRC_SZ_T)sizeof(STRC_CHAR_T) * (*s)->cap;
+   STRC_SZ_T new_size = (STRC_SZ_T)sizeof(**s) + (STRC_SZ_T)sizeof(STRC_CHAR_T) * new_cap;
+   StringBuffer* tmp = (StringBuffer*)mem_realloc(*s, old_size, new_size);
+   if (!tmp) {
+      return STRC_NULL;
+   }
+   tmp->cap = new_cap;
+   *s = tmp;
+   return *s;
+}
+
+STRC_DEF StringBuffer* stringbuffer_shrink_to_fit(StringBuffer** s, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes))
+{
+   if (!s || !(*s)) {
+      return STRC_NULL;
+   }
+   return stringbuffer_resize(s, (*s)->len + 1, mem_realloc);
+}
+
+STRC_DEF STRC_BOOL_T stringbuffer_delete(StringBuffer* s, STRC_BOOL_T mem_free(void* ptr, STRC_SZ_T n_bytes))
+{
+   if (!s) {
+      return 0;
+   }
+   return mem_free(s, (STRC_SZ_T)sizeof(*s) + (STRC_SZ_T)sizeof(STRC_CHAR_T) * s->cap);
+}
 
 STRC_DEF STRC_COMPARE_T string_compare(String a, String b)
 {
@@ -390,6 +480,94 @@ STRC_DEF STRC_CHAR_T* stringbuffer_bytes(const StringBuffer* s)
       return STRC_NULL;
    }
    return (char*)s + (STRC_SZ_T)sizeof(STRC_CHAR_T) * s->cap;
+}
+
+STRC_DEF StringBuffer* stringbuffer_append_bytes(StringBuffer** s, const STRC_CHAR_T* a, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes))
+{
+   return stringbuffer_append_bytes_with_len(s, a, strc_bytes_len(a), mem_realloc);
+}
+
+STRC_DEF StringBuffer* stringbuffer_append_bytes_with_len(StringBuffer** s, const STRC_CHAR_T* a, STRC_SZ_T a_len, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes))
+{
+   STRC_ASSERT(a_len >= 0);
+
+   if (!s || !(*s)) {
+      return STRC_NULL;
+   }
+   STRC_SZ_T old_len = (*s)->len;
+   STRC_SZ_T new_len = old_len + a_len;
+   STRC_SZ_T old_cap = (*s)->cap;
+   STRC_SZ_T new_cap = new_len >= old_cap ? new_len * 2 : old_cap;
+   if (new_cap != old_cap) {
+      STRC_SZ_T old_size = (STRC_SZ_T)sizeof(**s) + (STRC_SZ_T)sizeof(STRC_CHAR_T) * old_cap;
+      STRC_SZ_T new_size = (STRC_SZ_T)sizeof(**s) + (STRC_SZ_T)sizeof(STRC_CHAR_T) * new_cap;
+      StringBuffer* tmp = (StringBuffer*)mem_realloc(*s, old_size, new_size);
+      if (!tmp) {
+         return STRC_NULL;
+      }
+      tmp->cap = new_cap;
+      *s = tmp;
+   }
+   strc_bytes_copy(stringbuffer_bytes(*s) + old_len, a, a_len);
+   (*s)->len = new_len;
+   return *s;
+}
+
+STRC_DEF StringBuffer* stringbuffer_append_string(StringBuffer** s, String a, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes))
+{
+   return stringbuffer_append_bytes_with_len(s, a.data, a.len, mem_realloc);
+}
+
+STRC_DEF StringBuffer* stringbuffer_append_stringbuffer(StringBuffer** s, const StringBuffer* a, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes))
+{
+   if (!a) {
+      return s ? *s : STRC_NULL;
+   }
+   return stringbuffer_append_bytes_with_len(s, stringbuffer_bytes(a), a->len, mem_realloc);
+}
+
+STRC_DEF StringBuffer* stringbuffer_copy_bytes(StringBuffer** s, const STRC_CHAR_T* a, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes))
+{
+   return stringbuffer_copy_bytes_with_len(s, a, strc_bytes_len(a), mem_realloc);
+}
+
+STRC_DEF StringBuffer* stringbuffer_copy_bytes_with_len(StringBuffer** s, const STRC_CHAR_T* a, STRC_SZ_T a_len, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes))
+{
+   STRC_ASSERT(a_len >= 0);
+
+   if (!s || !(*s)) {
+      return STRC_NULL;
+   }
+   STRC_SZ_T old_len = (*s)->len;
+   STRC_SZ_T new_len = a_len;
+   STRC_SZ_T old_cap = (*s)->cap;
+   STRC_SZ_T new_cap = new_len >= old_cap ? new_len * 2 : old_cap;
+   if (new_cap != old_cap) {
+      STRC_SZ_T old_size = (STRC_SZ_T)sizeof(**s) + (STRC_SZ_T)sizeof(STRC_CHAR_T) * old_cap;
+      STRC_SZ_T new_size = (STRC_SZ_T)sizeof(**s) + (STRC_SZ_T)sizeof(STRC_CHAR_T) * new_cap;
+      StringBuffer* tmp = (StringBuffer*)mem_realloc(*s, old_size, new_size);
+      if (!tmp) {
+         return STRC_NULL;
+      }
+      tmp->cap = new_cap;
+      *s = tmp;
+   }
+   strc_bytes_copy(stringbuffer_bytes(*s), a, a_len);
+   (*s)->len = new_len;
+   return *s;
+}
+
+STRC_DEF StringBuffer* stringbuffer_copy_string(StringBuffer** s, String a, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes))
+{
+   return stringbuffer_copy_bytes_with_len(s, a.data, a.len, mem_realloc);
+}
+
+STRC_DEF StringBuffer* stringbuffer_copy_stringbuffer(StringBuffer** s, const StringBuffer* a, void* mem_realloc(void* ptr, STRC_SZ_T n_bytes_old, STRC_SZ_T n_bytes))
+{
+   if (!a) {
+      return s ? *s : STRC_NULL;
+   }
+   return stringbuffer_copy_bytes_with_len(s, stringbuffer_bytes(a), a->len, mem_realloc);
 }
 
 #endif // STRC_IMPL
